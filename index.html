@@ -224,7 +224,7 @@
           </p>
         </div>
 
-        <form action="https://formspree.io/f/moeezpyp" method="POST" id="leadCaptureForm">
+        <form id="leadCaptureForm">
   <div>
     <label for="userName" class="block text-xs font-bold uppercase tracking-wider text-brand-plum mb-1.5">First Name</label>
     <input type="text" id="userName" name="firstName" required placeholder="e.g., Sarah" class="w-full px-4 py-3 rounded-xl border border-brand-plum/20 bg-brand-blush/40 text-brand-textDark text-sm focus:outline-none focus:ring-2 focus:ring-brand-terracotta focus:bg-white transition-all">
@@ -246,7 +246,7 @@
   </div>
 
   <div class="pt-2">
-    <button type="submit" class="w-full py-4 bg-brand-terracotta hover:bg-brand-terracottaLight text-white rounded-xl font-bold text-sm shadow-lg shadow-brand-terracotta/30 transition-all flex items-center justify-center gap-2">
+    <button type="submit" id="submitBtn" class="w-full py-4 bg-brand-terracotta hover:bg-brand-terracottaLight text-white rounded-xl font-bold text-sm shadow-lg shadow-brand-terracotta/30 transition-all flex items-center justify-center gap-2">
       <span>Generate My Scorecard & Guide</span>
       <span>→</span>
     </button>
@@ -255,6 +255,50 @@
     </p>
   </div>
 </form>
+
+<script>
+  document.getElementById("leadCaptureForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const submitBtn = document.getElementById("submitBtn");
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = "<span>Sending...</span>";
+
+    const firstName = document.getElementById("userName").value.trim();
+    const email = document.getElementById("userEmail").value.trim();
+    const focusArea = document.getElementById("userRole").value;
+
+    // 1. Send to Formspree (moeezpyp)
+    try {
+      await fetch("https://formspree.io/f/moeezpyp", {
+        method: "POST",
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ firstName, email, focusArea })
+      });
+    } catch (err) {
+      console.error("Formspree error:", err);
+    }
+
+    // 2. Hand off to Wix CRM via postMessage
+    window.parent.postMessage({
+      type: "NEW_LEAD",
+      firstName: firstName,
+      email: email,
+      focusArea: focusArea
+    }, "*");
+
+    // 3. Show confirmation message
+    this.innerHTML = `
+      <div class="p-6 rounded-xl bg-brand-blush/60 border border-brand-plum/20 text-center">
+        <p class="font-bold text-brand-plum text-base mb-1">Thank you, ${firstName}!</p>
+        <p class="text-sm text-brand-textDark">Your Scorecard & Guide are on the way to <strong>${email}</strong>.</p>
+      </div>
+    `;
+  });
+</script>
       </div>
     </section>
 
